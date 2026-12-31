@@ -89,7 +89,7 @@ After completing the JMX file and testing it using in GUI mode, upload the JMX f
 then follow the steps provided [here](https://learn.microsoft.com/en-us/azure/load-testing/quickstart-create-and-run-load-test) to setup Azure load testing.
 
 The [sample JMX](/samples/eventhubplugin/LoadTest.jmx) reads its settings from JMeter properties and uses a connection string unless told otherwise.
-To run it with managed identity, create a `loadtest.properties` file:
+To run it with managed identity, copy [`loadtest.properties.sample`](/samples/eventhubplugin/loadtest.properties.sample) to `loadtest.properties` and replace the placeholders:
 
 ```properties
 eventHubNamespace=<namespace-name>.servicebus.windows.net

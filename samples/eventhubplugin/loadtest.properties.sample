@@ -1,0 +1,6 @@
+# Copy this file to loadtest.properties and replace the <placeholder> values.
+# In Azure Load Testing, upload loadtest.properties and set File relevance to "User properties".
+eventHubNamespace=<namespace-name>.servicebus.windows.net
+eventHubName=<event-hub-name>
+useManagedIdentity=true
+threads=1

@@ -316,3 +316,6 @@ __azurite_db_blob*.json
 **/target/original-*.jar
 
 .copilot-tracking/*
+
+# local copy of loadtest.properties.sample
+samples/**/loadtest.properties
