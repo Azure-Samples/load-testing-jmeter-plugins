@@ -88,11 +88,23 @@ and [a liquid template](/samples/eventhubplugin/StreamingDataTemplate.liquid) fi
 After completing the JMX file and testing it using in GUI mode, upload the JMX file along with JAR file and the liquid template to Azure load test and
 then follow the steps provided [here](https://learn.microsoft.com/en-us/azure/load-testing/quickstart-create-and-run-load-test) to setup Azure load testing.
 
+The [sample JMX](/samples/eventhubplugin/LoadTest.jmx) reads its settings from JMeter properties and uses a connection string unless told otherwise.
+To run it with managed identity, create a `loadtest.properties` file:
+
+```properties
+eventHubNamespace=<namespace-name>.servicebus.windows.net
+eventHubName=<event-hub-name>
+useManagedIdentity=true
+threads=1
+```
+
+Upload it with the other files and set its **File relevance** to **User properties**.
+
 #### How to enable Managed Identity in Azure Load Testing
 
 Using Managed Identity over Connection Strings is a best practice for enhanced security and manageability. Follow these steps to enable Managed Identity:
 
-1. Add the `useManagedIdentity` and `eventHubNamespace` properties to your JMX file:
+1. Set `useManagedIdentity` and `eventHubNamespace`. With the sample JMX, use the properties file above. In your own JMX file, you can set them directly:
 
     ```xml
         <hashTree>
