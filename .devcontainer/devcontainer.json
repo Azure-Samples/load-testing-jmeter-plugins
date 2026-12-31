@@ -22,6 +22,8 @@
 			]
 		}
 	},
+	// Link the built plugin into JMeter so rebuilds are picked up without copying.
+	"postCreateCommand": "ln -sfn \"${containerWorkspaceFolder}/target/loadtestplugins-1.0.jar\" \"$JMETER_HOME/lib/ext/loadtestplugins-1.0.jar\"",
 	"remoteUser": "vscode",
 	"features": {
 		"ghcr.io/devcontainers/features/azure-cli:1": {}

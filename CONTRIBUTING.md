@@ -43,6 +43,8 @@ mvn clean test
 mvn clean package
 ```
 
+The dev container links `target/loadtestplugins-1.0.jar` into JMeter's `lib/ext` folder, so you don't need to copy it there. Run `mvn clean package` before testing, and restart the JMeter GUI if it is open.
+
 If you change the source or dependencies, copy the rebuilt JAR to the sample folder and commit it. CI does not check this.
 
 ```bash
