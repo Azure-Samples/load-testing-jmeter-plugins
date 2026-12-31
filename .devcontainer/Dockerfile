@@ -2,6 +2,9 @@
 ARG VARIANT="17-bookworm"
 FROM mcr.microsoft.com/devcontainers/java:1-${VARIANT}
 
+# The base image's unused Yarn repo has an unverifiable signing key, which breaks apt-based Features.
+RUN rm -f /etc/apt/sources.list.d/yarn.list
+
 # [Option] Install Maven
 ARG INSTALL_MAVEN="false"
 ARG MAVEN_VERSION=""
