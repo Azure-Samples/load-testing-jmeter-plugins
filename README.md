@@ -117,8 +117,12 @@ Using Managed Identity over Connection Strings is a best practice for enhanced s
         <hashTree/>
     ```
 
-1. [Assign an identity to your load testing resource](https://learn.microsoft.com/en-us/azure/load-testing/how-to-use-a-managed-identity?tabs=azure-portal) so it can send events to the target Event Hub using the `Azure Event Hubs Data Sender` role. Here is an example of how it looks after setting the role assignments:
+1. Turn on the system-assigned identity of your load testing resource. In the Azure portal, open the Azure Load Testing resource (not the test), go to **Settings** > **Identity** > **System assigned**, set **Status** to **On**, and select **Save**. See [managed identities in Azure Load Testing](https://learn.microsoft.com/en-us/azure/load-testing/how-to-use-a-managed-identity?tabs=azure-portal) for details.
+
+    If you skip this step, the test fails with `The provided engine builtin identity SystemAssigned is not enabled over the resource.`
+
+1. Give that identity permission to send events. On your Event Hubs namespace, go to **Access control (IAM)** > **Add role assignment**, select the `Azure Event Hubs Data Sender` role, choose **Managed identity**, and pick your load testing resource. The role can take a few minutes to take effect. Here is an example of how it looks after setting the role assignments:
 
     ![managed-identity-assigned-roles.png](./assets/managed-identity-assigned-roles.png)
 
-1. When setting the test plan, make sure to select the engine identity as `System Managed Identity`.
+1. When configuring the test, open the **Test plan** tab and set the managed identity for authentication scenarios to **System-assigned**.
