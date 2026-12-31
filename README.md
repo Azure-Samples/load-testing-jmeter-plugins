@@ -13,7 +13,7 @@ In non-GUI mode, we pass all required components along with a JMX file and then 
 This setup instruction is only for Mac but JMeter can also easily be installed in Windows.
 
 1. Install Microsoft build of OpenJDK from [here](https://www.microsoft.com/openjdk)
-1. Run `brew install jmeter` command to install JMeter package or download and install it from [Apache](https://jmeter.apache.org/download_jmeter.cgi).
+1. Download JMeter 5.6.3 from the [Apache archive](https://archive.apache.org/dist/jmeter/binaries/). `brew install jmeter` also works, but it can install a different version.
 1. Run `jmeter` to load Jmeter GUI application for running load testing in local dev environment.
 1. Load JMX file and provide thread group and plugin configuration variables using GUI and run the test.
 
@@ -26,7 +26,7 @@ mvn clean package
 cp target/loadtestplugins-1.0.jar <JMETER_HOME>/lib/ext/loadtestplugins-1.0.jar
 ```
 
-Copy `StreamingDataTemplate.liquid` beside `LoadTest.jmx`. After changing the source or dependencies, update the sample JAR with the rebuilt one.
+Keep the liquid template in the same folder as the JMX file, as in [the sample folder](/samples/eventhubplugin/). After changing the source or dependencies, update the sample JAR with the rebuilt one.
 
 The supplied JMX defaults to one thread and one iteration and has no real namespace or hub. For a bounded run, supply values through JMeter properties:
 
@@ -38,13 +38,19 @@ jmeter -n -t samples/eventhubplugin/LoadTest.jmx \
   -JeventHubName=<event-hub-name>
 ```
 
-Managed identity is the recommended Azure path. Assign the Azure Load Testing resource identity the `Azure Event Hubs Data Sender` role on the target Event Hub. For a local connection string, set the `EventHubConnectionString` environment variable to the connection string before starting JMeter; the connection string itself must not be written into the JMX or sampler data. Saving the sample plan from the JMeter GUI replaces the `${__P(useManagedIdentity,false)}` expression with the checkbox value.
+Managed identity is the recommended way to authenticate. On your own machine or in the dev container, `useManagedIdentity=true` signs in with your developer credentials, so run `az login` first and give your account the `Azure Event Hubs Data Sender` role. In Azure Load Testing, the resource's managed identity needs that role (see [below](#how-to-enable-managed-identity-in-azure-load-testing)).
 
-Azure Load Testing requires Java 17 and JMeter 5.6.3-compatible plugin classes. Upload the JMX, JAR, and Liquid template together. The JMeter secret workflow is not implemented by `System.getenv`; use ordinary environment variables locally only and do not claim Key Vault support without a separately tested JMeter `__GetSecret` workflow.
+To use a connection string locally instead, set the `EventHubConnectionString` environment variable before starting JMeter. Don't write the connection string into the JMX file. The plugin reads it only from an environment variable; it doesn't retrieve secrets from Azure Key Vault.
+
+Saving the sample plan from the JMeter GUI replaces the `${__P(useManagedIdentity,false)}` expression with the checkbox value.
+
+The plugin requires Java 17 and JMeter 5.6.3.
 
 ### How to setup Visual Studio Code for Eventhub plugin development
 
-Follow the instruction below to setup local development environment for Eventhub plugin development:
+The repository includes a [dev container](/.devcontainer/devcontainer.json) with Java 17, Maven, JMeter 5.6.3, and the Azure CLI. It links the built JAR into JMeter, so run `mvn clean package` and then run JMeter; no copying is needed.
+
+To set up the environment without the dev container:
 
 1. Install Maven extension for Java from Microsoft
 1. Use Maven extensions to build Jar file for Eventhub plugin.
@@ -55,37 +61,36 @@ Note that this folder can be different based on brew and JMeter version.
 
 ### How to use plugin in GUI mode to design a JMX file
 
-In order to use the plugin, as mentioned in the previous section, the JAR file needs to be installed using plugin manager
-or manually copy the file to the JMeter plugin manager folder. If you copy the JAR file manually,
-you will need to add the following lines to your JMX file:
+In order to use the plugin, copy the JAR file to `<JMETER_HOME>/lib/ext` as described in the previous section and restart JMeter.
+To add the sampler to a JMX file by hand, place the following lines inside the thread group's `hashTree`:
 
 ```xml
-    <hashTree>
-        <com.microsoft.eventhubplugin.EventHubPlugin guiclass="com.microsoft.eventhubplugin.EventHubPluginGui" testclass="com.microsoft.eventhubplugin.EventHubPlugin" testname="Azure Event Hubs Sampler" enabled="true">
-          <boolProp name="useManagedIdentity">false</boolProp>
-          <stringProp name="eventHubConnectionVarName">EventHubConnectionString</stringProp>
-          <stringProp name="eventHubName">telemetry-data-changed-eh</stringProp>
-          <stringProp name="liquidTemplateFileName">StreamingDataTemplate.liquid</stringProp>
-        </com.microsoft.eventhubplugin.EventHubPlugin>
-    <hashTree/>
+<com.microsoft.eventhubplugin.EventHubPlugin guiclass="com.microsoft.eventhubplugin.EventHubPluginGui" testclass="com.microsoft.eventhubplugin.EventHubPlugin" testname="Azure Event Hubs Sampler" enabled="true">
+  <boolProp name="useManagedIdentity">false</boolProp>
+  <stringProp name="eventHubConnectionVarName">EventHubConnectionString</stringProp>
+  <stringProp name="eventHubName">telemetry-data-changed-eh</stringProp>
+  <stringProp name="liquidTemplateFileName">StreamingDataTemplate.liquid</stringProp>
+</com.microsoft.eventhubplugin.EventHubPlugin>
+<hashTree/>
 ```
 
-After adding the line above to the JMX file, open in JMX GUI and edit the variables and define all required steps for your load testing and
-add any other JMeter plug as needed.
+Then open the JMX file in the JMeter GUI, edit the settings, define all required steps for your load testing, and
+add any other JMeter plugins as needed.
 
-This plugin has three variables as below:
+The plugin has these settings:
 
-1. eventHubConnectionVarName: to specify the connection string variable name for event hub that can passed to
-the plugin using environmental variable or as Key Vault,
-1. eventHubName: event hub name in the event hub name space
-1. liquidTemplateFileName: location of a liquid template file which will be used by plugin to render the content of a payload to send to event hub
+1. `useManagedIdentity`: `true` to authenticate with Microsoft Entra ID, `false` to use a connection string.
+1. `eventHubNamespace`: fully qualified namespace, such as `<name>.servicebus.windows.net`. Used with managed identity.
+1. `eventHubConnectionVarName`: name of the environment variable that holds the connection string. Used when `useManagedIdentity` is `false`.
+1. `eventHubName`: name of the event hub in the namespace.
+1. `liquidTemplateFileName`: liquid template file, relative to the JMX file, that the plugin renders into the event payload
 ([more about liquid template](https://shopify.github.io/liquid/)).
 Here is an example of [a JMX](/samples/eventhubplugin/LoadTest.jmx)
 and [a liquid template](/samples/eventhubplugin/StreamingDataTemplate.liquid) files.
 
 ### How to use Eventhub plugin in Azure Load Testing
 
-After completing the JMX file and testing it using in GUI mode, upload the JMX file along with JAR file and the liquid template to Azure load test and
+After completing the JMX file and testing it using in GUI mode, upload the JMX file along with the plugin JAR (for the sample, [`loadtestplugins-1.0.jar`](/samples/eventhubplugin/loadtestplugins-1.0.jar)) and the liquid template to Azure load test and
 then follow the steps provided [here](https://learn.microsoft.com/en-us/azure/load-testing/quickstart-create-and-run-load-test) to setup Azure load testing.
 
 The [sample JMX](/samples/eventhubplugin/LoadTest.jmx) reads its settings from JMeter properties and uses a connection string unless told otherwise.
@@ -107,14 +112,13 @@ Using Managed Identity over Connection Strings is a best practice for enhanced s
 1. Set `useManagedIdentity` and `eventHubNamespace`. With the sample JMX, use the properties file above. In your own JMX file, you can set them directly:
 
     ```xml
-        <hashTree>
-            <com.microsoft.eventhubplugin.EventHubPlugin guiclass="com.microsoft.eventhubplugin.EventHubPluginGui" testclass="com.microsoft.eventhubplugin.EventHubPlugin" testname="Azure Event Hubs Sampler" enabled="true">
-              <boolProp name="useManagedIdentity">true</boolProp>
-              <stringProp name="eventHubNamespace">telemetry-ehn.servicebus.windows.net</stringProp>
-              <stringProp name="eventHubName">telemetry-data-changed-eh</stringProp>
-              <stringProp name="liquidTemplateFileName">StreamingDataTemplate.liquid</stringProp>
-            </com.microsoft.eventhubplugin.EventHubPlugin>
-        <hashTree/>
+    <com.microsoft.eventhubplugin.EventHubPlugin guiclass="com.microsoft.eventhubplugin.EventHubPluginGui" testclass="com.microsoft.eventhubplugin.EventHubPlugin" testname="Azure Event Hubs Sampler" enabled="true">
+      <boolProp name="useManagedIdentity">true</boolProp>
+      <stringProp name="eventHubNamespace">telemetry-ehn.servicebus.windows.net</stringProp>
+      <stringProp name="eventHubName">telemetry-data-changed-eh</stringProp>
+      <stringProp name="liquidTemplateFileName">StreamingDataTemplate.liquid</stringProp>
+    </com.microsoft.eventhubplugin.EventHubPlugin>
+    <hashTree/>
     ```
 
 1. Turn on the system-assigned identity of your load testing resource. In the Azure portal, open the Azure Load Testing resource (not the test), go to **Settings** > **Identity** > **System assigned**, set **Status** to **On**, and select **Save**. See [managed identities in Azure Load Testing](https://learn.microsoft.com/en-us/azure/load-testing/how-to-use-a-managed-identity?tabs=azure-portal) for details.
@@ -126,3 +130,7 @@ Using Managed Identity over Connection Strings is a best practice for enhanced s
     ![managed-identity-assigned-roles.png](./assets/managed-identity-assigned-roles.png)
 
 1. When configuring the test, open the **Test plan** tab and set the managed identity for authentication scenarios to **System-assigned**.
+
+#### Check the results
+
+With the sample settings, a successful run sends one event: one request with 0% errors, and one more incoming message on the event hub. If the request fails, download the logs from the test run and check the engine worker log. An `onTransportError` with `proton:io`, followed by `RetryExhaustedException`, means the engine couldn't connect. Check that `eventHubNamespace` is your real namespace and not the placeholder, and that the namespace allows connections from Azure Load Testing.
