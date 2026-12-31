@@ -313,7 +313,8 @@ __azurite_db_blob*.json
 # ignore JME temp files
 *.hprof
 
-**/target/original-*.jar
+# Maven build output
+target/
 
 .copilot-tracking/*
 
