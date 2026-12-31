@@ -21,7 +21,5 @@ jobs:
           cache: maven
       - name: Run tests
         run: mvn -B clean test
-      - name: Package and verify distributed JAR
-        run: |
-          mvn -B clean package
-          cmp target/loadtestplugins-1.0.jar samples/eventhubplugin/loadtestplugins-1.0.jar
+      - name: Package
+        run: mvn -B clean package

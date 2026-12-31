@@ -41,10 +41,15 @@ Use Java 17 and Maven:
 ```bash
 mvn clean test
 mvn clean package
-cmp target/loadtestplugins-1.0.jar samples/eventhubplugin/loadtestplugins-1.0.jar
 ```
 
-Keep the source build and distributed sample JAR synchronized. CI runs without Azure credentials or live Event Hubs endpoints.
+If you change the source or dependencies, copy the rebuilt JAR to the sample folder and commit it. CI does not check this.
+
+```bash
+cp target/loadtestplugins-1.0.jar samples/eventhubplugin/loadtestplugins-1.0.jar
+```
+
+CI runs without Azure credentials or live Event Hubs endpoints.
 
 ### <a name="submit-issue"></a> Submitting an Issue
 Before you submit an issue, search the archive, maybe your question was already answered.

@@ -26,7 +26,7 @@ mvn clean package
 cp target/loadtestplugins-1.0.jar <JMETER_HOME>/lib/ext/loadtestplugins-1.0.jar
 ```
 
-Copy `StreamingDataTemplate.liquid` beside `LoadTest.jmx`. The packaged JAR and sample JAR must match after a rebuild.
+Copy `StreamingDataTemplate.liquid` beside `LoadTest.jmx`. After changing the source or dependencies, update the sample JAR with the rebuilt one.
 
 The supplied JMX defaults to one thread and one iteration and has no real namespace or hub. For a bounded run, supply values through JMeter properties:
 
