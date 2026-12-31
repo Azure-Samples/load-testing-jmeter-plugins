@@ -42,6 +42,13 @@ public class EventHubPlugin extends AbstractSampler implements TestStateListener
         super();
     }
 
+    static void ensureEventAdded(boolean accepted) {
+        if (!accepted) {
+            throw new IllegalStateException(
+                    "The Event Hubs batch could not accept the rendered event.");
+        }
+    }
+
     public void setUseManagedIdentity(boolean useManagedIdentity) {
         setProperty(new BooleanProperty(USE_MANAGED_IDENTITY, useManagedIdentity));
     }
@@ -93,6 +100,8 @@ public class EventHubPlugin extends AbstractSampler implements TestStateListener
     @Override
     public SampleResult sample(Entry e) {
         boolean isSuccessful = false;
+        boolean timingStarted = false;
+        boolean timingEnded = false;
 
         SampleResult res = new SampleResult();
         res.setSampleLabel(this.getName());
@@ -120,11 +129,13 @@ public class EventHubPlugin extends AbstractSampler implements TestStateListener
                 requestBody = "EventHub Connection String Var Name: ".concat(connectionStringVarName);
     
                 final String connectionString = System.getenv(connectionStringVarName);
+                if (connectionString == null || connectionString.trim().isEmpty()) {
+                    throw new IllegalStateException(
+                            "Environment variable for the Event Hubs connection string is not set: "
+                                    + connectionStringVarName);
+                }
 
-                requestBody = requestBody.concat("\n")
-                    .concat("EventHub Connection String: ").concat(connectionString);
-
-                    log.info("Using Connection String for EventHub " + getEventHubName());
+                log.info("Using Connection String for EventHub " + getEventHubName());
 
                 producerBuilder = producerBuilder.connectionString(connectionString, getEventHubName());
             }
@@ -145,11 +156,12 @@ public class EventHubPlugin extends AbstractSampler implements TestStateListener
                     .concat("Body: ").concat(msg);
             EventData eventData = new EventData(msg);
 
-            batch.tryAdd(eventData);
+            ensureEventAdded(batch.tryAdd(eventData));
 
             bytes = batch.getSizeInBytes();
 
             res.sampleStart(); // Start timing
+            timingStarted = true;
             // send the batch of events to the event hub
             producer.send(batch);
             log.info("Request has been sent");
@@ -162,21 +174,45 @@ public class EventHubPlugin extends AbstractSampler implements TestStateListener
             responseMessage = "OK";
             isSuccessful = true;
             res.sampleEnd(); // End timing
+            timingEnded = true;
         } catch (AmqpException ex) {
-            log.error("Error calling {} sampler. ", threadName, ex);
+            log.error("Error calling {} sampler: {}",
+                    threadName, ex.getClass().getSimpleName());
             if (ex.isTransient()) {
                 responseMessage = "A transient error occurred in ".concat(threadName)
                         .concat(" sampler. Please try again later.\n");
+            } else {
+                responseMessage = "An Event Hubs AMQP error occurred in "
+                        .concat(threadName).concat(" sampler.\n");
             }
-            responseMessage = responseMessage.concat(ex.getMessage());
-            res.setResponseData(ex.getMessage(), "UTF-8");
+            res.setResponseData(responseMessage, "UTF-8");
         } catch (Exception ex) {
-            res.setResponseData(ex.toString(), "UTF-8");
-            responseMessage = ex.getMessage();
-            log.error("Error calling {} sampler. ", threadName, ex);
+            responseMessage = "Event Hubs sampler failed: "
+                    .concat(ex.getClass().getSimpleName());
+            res.setResponseData(responseMessage, "UTF-8");
+            log.error("Error calling {} sampler: {}",
+                    threadName, ex.getClass().getSimpleName());
         } finally {
             if (producer != null) {
-                producer.close();
+                try {
+                    producer.close();
+                } catch (Exception ex) {
+                    if (isSuccessful) {
+                        isSuccessful = false;
+                        responseMessage = "Event Hubs sampler failed while closing the producer";
+                        res.setResponseData(responseMessage, "UTF-8");
+                    }
+                    log.error("Error closing producer in {} sampler: {}",
+                            threadName, ex.getClass().getSimpleName());
+                }
+            }
+            if (!timingStarted) {
+                res.sampleStart();
+                timingStarted = true;
+            }
+            if (!timingEnded) {
+                res.sampleEnd();
+                timingEnded = true;
             }
             res.setSamplerData(requestBody); // Request Body
             res.setBytes(bytes);

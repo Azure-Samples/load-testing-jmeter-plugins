@@ -34,6 +34,18 @@ a proposal for your work first, to be sure that we can use it.
 
 ## <a name="submit"></a> Submission Guidelines
 
+### Build and test
+
+Use Java 17 and Maven:
+
+```bash
+mvn clean test
+mvn clean package
+cmp target/loadtestplugins-1.0.jar samples/eventhubplugin/loadtestplugins-1.0.jar
+```
+
+Keep the source build and distributed sample JAR synchronized. CI runs without Azure credentials or live Event Hubs endpoints.
+
 ### <a name="submit-issue"></a> Submitting an Issue
 Before you submit an issue, search the archive, maybe your question was already answered.
 

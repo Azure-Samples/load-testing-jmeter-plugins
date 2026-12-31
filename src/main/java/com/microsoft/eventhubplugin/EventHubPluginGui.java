@@ -2,6 +2,7 @@ package com.microsoft.eventhubplugin;
 
 import java.awt.BorderLayout;
 import javax.swing.JPanel;
+import javax.swing.JCheckBox;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.BorderFactory;
@@ -20,8 +21,10 @@ public class EventHubPluginGui extends AbstractSamplerGui implements ChangeListe
 
     private JPanel panel;
     private JLabeledTextField eventHubConnectionStringVarName;
+    private JLabeledTextField eventHubNamespace;
     private JLabeledTextField eventHubName;
     private JLabeledTextField liquidTemplateFileName;
+    private JCheckBox useManagedIdentity;
 
     public EventHubPluginGui() {
         init();
@@ -32,8 +35,10 @@ public class EventHubPluginGui extends AbstractSamplerGui implements ChangeListe
         super.configure(element);
         eventHubConnectionStringVarName
                 .setText(element.getPropertyAsString(EventHubPlugin.EVENT_HUB_CONNECTION_VAR_NAME));
+        eventHubNamespace.setText(element.getPropertyAsString(EventHubPlugin.EVENT_HUB_NAMESPACE));
         eventHubName.setText(element.getPropertyAsString(EventHubPlugin.EVENT_HUB_NAME));
         liquidTemplateFileName.setText(element.getPropertyAsString(EventHubPlugin.LIQUID_TEMPLATE_FILENAME));
+        useManagedIdentity.setSelected(element.getPropertyAsBoolean(EventHubPlugin.USE_MANAGED_IDENTITY));
     }
 
     @Override
@@ -48,8 +53,10 @@ public class EventHubPluginGui extends AbstractSamplerGui implements ChangeListe
         sampler.clear();
         super.configureTestElement(sampler);
         sampler.setProperty(EventHubPlugin.EVENT_HUB_CONNECTION_VAR_NAME, eventHubConnectionStringVarName.getText());
+        sampler.setProperty(EventHubPlugin.EVENT_HUB_NAMESPACE, eventHubNamespace.getText());
         sampler.setProperty(EventHubPlugin.EVENT_HUB_NAME, eventHubName.getText());
         sampler.setProperty(EventHubPlugin.LIQUID_TEMPLATE_FILENAME, liquidTemplateFileName.getText());
+        sampler.setProperty(EventHubPlugin.USE_MANAGED_IDENTITY, useManagedIdentity.isSelected());
     }
 
     @Override
@@ -57,8 +64,10 @@ public class EventHubPluginGui extends AbstractSamplerGui implements ChangeListe
         super.clearGui();
 
         eventHubConnectionStringVarName.setText("");
+        eventHubNamespace.setText("");
         eventHubName.setText("");
         liquidTemplateFileName.setText("");
+        useManagedIdentity.setSelected(false);
     }
 
     @Override
@@ -90,6 +99,26 @@ public class EventHubPluginGui extends AbstractSamplerGui implements ChangeListe
         return panel;
     }
 
+    private JPanel createEventHubNamespacePanel() {
+        eventHubNamespace = new JLabeledTextField("Event Hubs Namespace:");
+        eventHubNamespace.setName(EventHubPlugin.EVENT_HUB_NAMESPACE);
+
+        JPanel panel = new JPanel(new BorderLayout(5, 0));
+        panel.add(eventHubNamespace);
+
+        return panel;
+    }
+
+    private JPanel createUseManagedIdentityPanel() {
+        useManagedIdentity = new JCheckBox("Use Managed Identity");
+        useManagedIdentity.setName(EventHubPlugin.USE_MANAGED_IDENTITY);
+
+        JPanel panel = new JPanel(new BorderLayout(5, 0));
+        panel.add(useManagedIdentity);
+
+        return panel;
+    }
+
     private JPanel createliquidTemplateFileNamePanel() {
         liquidTemplateFileName = new JLabeledTextField("Liquid Template File Name:");
         liquidTemplateFileName.setName(EventHubPlugin.LIQUID_TEMPLATE_FILENAME);
@@ -109,8 +138,10 @@ public class EventHubPluginGui extends AbstractSamplerGui implements ChangeListe
         VerticalPanel eventHubsConfigPanel = new VerticalPanel();
         eventHubsConfigPanel.setBorder(BorderFactory.createTitledBorder("Event Hubs Configuration"));
         eventHubsConfigPanel.add(createEventHubConnectionStringVarNamePanel());
+        eventHubsConfigPanel.add(createEventHubNamespacePanel());
         eventHubsConfigPanel.add(createEventHubNamePanel());
         eventHubsConfigPanel.add(createliquidTemplateFileNamePanel());
+        eventHubsConfigPanel.add(createUseManagedIdentityPanel());
         mainPanel.add(eventHubsConfigPanel, BorderLayout.NORTH);
 
         add(mainPanel, BorderLayout.CENTER);

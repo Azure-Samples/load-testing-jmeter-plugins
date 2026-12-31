@@ -17,6 +17,31 @@ This setup instruction is only for Mac but JMeter can also easily be installed i
 1. Run `jmeter` to load Jmeter GUI application for running load testing in local dev environment.
 1. Load JMX file and provide thread group and plugin configuration variables using GUI and run the test.
 
+### Build and install the plugin
+
+Java 17 and Maven 3 are required for reproducible builds:
+
+```bash
+mvn clean package
+cp target/loadtestplugins-1.0.jar <JMETER_HOME>/lib/ext/loadtestplugins-1.0.jar
+```
+
+Copy `StreamingDataTemplate.liquid` beside `LoadTest.jmx`. The packaged JAR and sample JAR must match after a rebuild.
+
+The supplied JMX defaults to one thread and one iteration and has no real namespace or hub. For a bounded run, supply values through JMeter properties:
+
+```bash
+jmeter -n -t samples/eventhubplugin/LoadTest.jmx \
+  -Jthreads=1 \
+  -JuseManagedIdentity=true \
+  -JeventHubNamespace=<fully-qualified-namespace> \
+  -JeventHubName=<event-hub-name>
+```
+
+Managed identity is the recommended Azure path. Assign the Azure Load Testing resource identity the `Azure Event Hubs Data Sender` role on the target Event Hub. For a local connection string, set the `EventHubConnectionString` environment variable to the connection string before starting JMeter; the connection string itself must not be written into the JMX or sampler data. Saving the sample plan from the JMeter GUI replaces the `${__P(useManagedIdentity,false)}` expression with the checkbox value.
+
+Azure Load Testing requires Java 17 and JMeter 5.6.3-compatible plugin classes. Upload the JMX, JAR, and Liquid template together. The JMeter secret workflow is not implemented by `System.getenv`; use ordinary environment variables locally only and do not claim Key Vault support without a separately tested JMeter `__GetSecret` workflow.
+
 ### How to setup Visual Studio Code for Eventhub plugin development
 
 Follow the instruction below to setup local development environment for Eventhub plugin development:
@@ -24,7 +49,7 @@ Follow the instruction below to setup local development environment for Eventhub
 1. Install Maven extension for Java from Microsoft
 1. Use Maven extensions to build Jar file for Eventhub plugin.
 1. Edit plugin source code and compile the code using Maven.
-1. Manually copy the shaded Jar file (loadtestplugins-1.0.jar) to JMeter plugins folder located in `/opt/homebrew/Cellar/jmeter/5.5/libexec/lib`.
+1. Manually copy the shaded Jar file (`loadtestplugins-1.0.jar`) to JMeter's `<JMETER_HOME>/lib/ext` directory.
 1. Run `jmeter` locally and open and run JMX file same as before. JMX file has a reference to GUI class and sampler class resided in the JAR file.
 Note that this folder can be different based on brew and JMeter version.
 
